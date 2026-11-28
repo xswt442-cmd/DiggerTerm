@@ -36,19 +36,57 @@ func TestFrontendSessionCallsResolve(t *testing.T) {
 	if err := bindings.Add(application.NewService(&SessionService{})); err != nil {
 		t.Fatal(err)
 	}
+
+	const servicePrefix = "github.com/xswt442-cmd/DiggerTerm/internal/desktop.SessionService."
+	assertMethodBound := func(method string) {
+		t.Helper()
+		if bindings.Get(&application.CallOptions{MethodName: servicePrefix + method}) == nil {
+			t.Errorf("unknown bound method %q", servicePrefix+method)
+		}
+	}
+
 	for _, path := range []string{"../../frontend/src/App.vue", "../../frontend/src/sshDirectoryBrowser.ts"} {
 		source, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
 		}
-		matches := regexp.MustCompile(`Call\.ByName\('([^']*SessionService\.[^']+)'`).FindAllSubmatch(source, -1)
-		if len(matches) == 0 {
-			t.Fatalf("no service calls in %s", path)
-		}
-		for _, match := range matches {
+		for _, match := range regexp.MustCompile(`Call\.ByName\('([^']*SessionService\.[^']+)'`).FindAllSubmatch(source, -1) {
 			if bindings.Get(&application.CallOptions{MethodName: string(match[1])}) == nil {
 				t.Errorf("unknown bound method %q", match[1])
 			}
 		}
+	}
+
+	appSource, err := os.ReadFile("../../frontend/src/App.vue")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, method := range []string{"LaunchDirectory", "TakeLaunchDirectories"} {
+		callPattern := regexp.MustCompile(`(?:Call\.ByName\('[^']*SessionService\.` + method + `'|\b` + method + `\()`)
+		if !callPattern.Match(appSource) {
+			t.Errorf("App.vue does not call %s", method)
+		}
+		assertMethodBound(method)
+	}
+
+	sshBrowserSource, err := os.ReadFile("../../frontend/src/sshDirectoryBrowser.ts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !regexp.MustCompile(`(?:Call\.ByName\('[^']*SessionService\.BrowseSSHDirectories'|\bBrowseSSHDirectories\()`).Match(sshBrowserSource) {
+		t.Error("sshDirectoryBrowser.ts does not call BrowseSSHDirectories")
+	}
+	assertMethodBound("BrowseSSHDirectories")
+
+	bindingsSource, err := os.ReadFile("../../frontend/bindings/github.com/xswt442-cmd/DiggerTerm/internal/desktop/sessionservice.ts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	exportedFns := regexp.MustCompile(`export function (\w+)\(`).FindAllSubmatch(bindingsSource, -1)
+	if len(exportedFns) == 0 {
+		t.Fatal("no exported functions found in generated sessionservice.ts")
+	}
+	for _, match := range exportedFns {
+		assertMethodBound(string(match[1]))
 	}
 }

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Call } from '@wailsio/runtime'
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Events } from '@wailsio/runtime'
 import { mergeSessions } from './sessionState'
@@ -13,7 +12,7 @@ import SettingsContent from './components/SettingsContent.vue'
 import DigTree from './components/DigTree.vue'
 import { useDig } from './composables/useDig'
 import { focusModeAllowsWorkspaceAction, matchBinding } from './keybindings'
-import { Create, CreateLocal, CreateSSH, CreateSSHWithOptions, Forget, List, ObserveCapabilities, Profiles, Reconnect, Rename, SSHHosts, Terminate } from '../bindings/github.com/xswt442-cmd/DiggerTerm/internal/desktop/sessionservice'
+import { Create, CreateLocal, CreateSSH, CreateSSHWithOptions, Forget, LaunchDirectory, List, ObserveCapabilities, Profiles, Reconnect, Rename, SSHHosts, TakeLaunchDirectories, Terminate } from '../bindings/github.com/xswt442-cmd/DiggerTerm/internal/desktop/sessionservice'
 import type { Info, Profile } from '../bindings/github.com/xswt442-cmd/DiggerTerm/internal/session/models'
 import type { Process } from '../bindings/github.com/xswt442-cmd/DiggerTerm/internal/observe/models'
 import type { WatchSource } from './dig/watchState'
@@ -425,6 +424,7 @@ async function createDirectorySession(directory: string) {
   const info = await CreateLocal(localProfile.id, directory, 100, 30)
   sessions.value = mergeSessions(sessions.value, [info])
   activityTracker.created(info, false, preferences.value.sessionActivityEnabled)
+  if (focusMode.value) exitFocusMode()
   selectManaged(info.id)
 }
 
@@ -435,7 +435,7 @@ async function drainLaunchDirectories() {
   try {
     while (launchPending) {
       launchPending = false
-      const directories = await Call.ByName('github.com/xswt442-cmd/DiggerTerm/internal/desktop.SessionService.TakeLaunchDirectories') as string[] | null
+      const directories = await TakeLaunchDirectories()
       for (const directory of directories ?? []) {
         try { await createDirectorySession(directory) } catch (err) { reportError(err) }
       }
@@ -720,7 +720,7 @@ onMounted(async () => {
     restoreWorkspace(sessions.value)
     daemonConnected.value = true
     try {
-      const launchDirectory = await Call.ByName('github.com/xswt442-cmd/DiggerTerm/internal/desktop.SessionService.LaunchDirectory') as string
+      const launchDirectory = await LaunchDirectory()
       if (launchDirectory) await createDirectorySession(launchDirectory)
     } catch (err) {
       reportError(err)
