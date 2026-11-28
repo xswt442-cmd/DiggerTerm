@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 func TestSSHBrowseCommandQuotesAndRejectsUnsafePaths(t *testing.T) {
@@ -89,5 +90,35 @@ func TestBoundedBrowseOutputCapsWithoutAllocatingExcess(t *testing.T) {
 	}
 	if !writer.exceeded || writer.buf.Len() != 5 {
 		t.Fatalf("writer state %v: %d", writer.exceeded, writer.buf.Len())
+	}
+}
+
+func TestBoundedBrowseOutputDiscardsOverflowWithoutError(t *testing.T) {
+	writer := &boundedBrowseOutput{limit: 8, discardOverflow: true}
+	if n, err := writer.Write([]byte("12345")); err != nil || n != 5 {
+		t.Fatalf("first write = (%d, %v), want (5, nil)", n, err)
+	}
+	if n, err := writer.Write([]byte("67890")); err != nil || n != 5 {
+		t.Fatalf("overflow write = (%d, %v), want (5, nil)", n, err)
+	}
+	if n, err := writer.Write([]byte("abc")); err != nil || n != 3 {
+		t.Fatalf("post-overflow write = (%d, %v), want (3, nil)", n, err)
+	}
+	if !writer.exceeded || writer.buf.Len() != 8 || writer.buf.String() != "12345678" {
+		t.Fatalf("writer state = (exceeded=%v, len=%d, buf=%q)", writer.exceeded, writer.buf.Len(), writer.buf.String())
+	}
+}
+
+func TestTruncateRunesPreservesValidUTF8(t *testing.T) {
+	input := strings.Repeat("目", 350)
+	got := truncateRunes(input, 300)
+	if !utf8.ValidString(got) {
+		t.Fatalf("expected valid UTF-8, got %q", got)
+	}
+	if utf8.RuneCountInString(got) != 300 {
+		t.Fatalf("rune count = %d, want 300", utf8.RuneCountInString(got))
+	}
+	if short := truncateRunes("目录", 300); short != "目录" {
+		t.Fatalf("short string changed: %q", short)
 	}
 }
