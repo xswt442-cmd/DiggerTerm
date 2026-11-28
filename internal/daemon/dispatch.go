@@ -56,6 +56,15 @@ func isSessionQueuedMethod(method string) bool {
 	}
 }
 
+func isAsyncMethod(method string) bool {
+	switch method {
+	case "create", "createLocal", "createSSH", "createSSHWithOptions", "sshHosts":
+		return true
+	default:
+		return false
+	}
+}
+
 func (s *Server) stoppingNow() bool {
 	s.lifecycle.Lock()
 	defer s.lifecycle.Unlock()
