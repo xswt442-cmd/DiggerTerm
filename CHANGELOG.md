@@ -8,6 +8,12 @@ This file records shipped desktop features, fixes, platform support, and compati
 
 ### 简体中文
 
+### English
+
+## [0.1.0] - 2026-11-28
+
+### 简体中文
+
 **修复**
 - 修复自定义快捷键保存失败的问题（补齐 Go 端对 `quickCd` 动作的校验与冲突处理）。
 - 修复保存快速选择规则后主题加载误报 `quick-select.json` 错误的问题。
@@ -280,7 +286,8 @@ Initial public preview with a Windows x64 portable build.
 - Daemon refuses to stop while managed sessions remain active. Sessions do not survive daemon or OS termination, and raw replay is not a full screen snapshot.
 - Windows requires Microsoft Edge WebView2 Runtime; WSL sessions require an installed and initialized WSL distribution.
 
-[Unreleased]: https://github.com/xswt442-cmd/DiggerTerm/compare/v0.0.9...dev
+[Unreleased]: https://github.com/xswt442-cmd/DiggerTerm/compare/v0.1.0...dev
+[0.1.0]: https://github.com/xswt442-cmd/DiggerTerm/compare/v0.0.9...v0.1.0
 [0.0.9]: https://github.com/xswt442-cmd/DiggerTerm/compare/v0.0.8...v0.0.9
 [0.0.8]: https://github.com/xswt442-cmd/DiggerTerm/compare/v0.0.7...v0.0.8
 [0.0.7]: https://github.com/xswt442-cmd/DiggerTerm/compare/v0.0.6...v0.0.7
