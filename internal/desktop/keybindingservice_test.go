@@ -1,8 +1,11 @@
 package desktop
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -94,11 +97,80 @@ func TestValidateKeybindingsAllowsSimultaneousSwap(t *testing.T) {
 }
 
 func TestValidateKeybindingsKeepsLegacyShortcutWhenNewDefaultConflicts(t *testing.T) {
-	for _, key := range []string{"F", "X", "P"} {
+	for _, key := range []string{"F", "X", "G", "P"} {
 		config := `{"version":1,"bindings":[{"action":"splitRight","scope":"workspace","keys":["Ctrl+Shift+` + key + `"]}]}`
 		if err := validateKeybindings([]byte(config)); err != nil {
 			t.Fatalf("legacy shortcut Ctrl+Shift+%s was rejected after adding a new default: %v", key, err)
 		}
+	}
+}
+
+func TestKeybindingsMatchFrontendDefinitions(t *testing.T) {
+	raw, err := os.ReadFile("../../frontend/src/keybindings.ts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := strings.ReplaceAll(string(raw), "\r\n", "\n")
+	blockMatch := regexp.MustCompile(`(?s)const actionList: ActionDefinition\[\] = \[(.*?)\n\]`).FindStringSubmatch(source)
+	if blockMatch == nil {
+		t.Fatal("failed to locate actionList in frontend/src/keybindings.ts")
+	}
+
+	entryRe := regexp.MustCompile(`id:\s*'([^']+)'[^}]*?scope:\s*'([^']+)'[^}]*?defaultKeys:\s*\{\s*other:\s*\[([^\]]*)\],\s*mac:\s*\[([^\]]*)\]\s*\}`)
+	stringRe := regexp.MustCompile(`'([^']*)'`)
+	parseStringList := func(rawList string) []string {
+		matches := stringRe.FindAllStringSubmatch(rawList, -1)
+		out := make([]string, 0, len(matches))
+		for _, m := range matches {
+			out = append(out, m[1])
+		}
+		return out
+	}
+
+	entries := entryRe.FindAllStringSubmatch(blockMatch[1], -1)
+	if len(entries) == 0 {
+		t.Fatal("no entries parsed from frontend actionList")
+	}
+	goActions := actionListForGo()
+	if len(entries) != len(goActions) || len(entries) != len(keybindingScopes) {
+		t.Fatalf("action count mismatch: frontend=%d goActions=%d keybindingScopes=%d", len(entries), len(goActions), len(keybindingScopes))
+	}
+
+	records := make([]keybindingRecord, 0, len(entries))
+	for i, entry := range entries {
+		id := entry[1]
+		scope := entry[2]
+		other := parseStringList(entry[3])
+		mac := parseStringList(entry[4])
+
+		if goActions[i].id != id {
+			t.Fatalf("action order/id mismatch at index %d: frontend=%q go=%q", i, id, goActions[i].id)
+		}
+		if gotScope, ok := keybindingScopes[id]; !ok || gotScope != scope {
+			t.Fatalf("scope mismatch for %q: frontend=%q go=%q (present=%v)", id, scope, gotScope, ok)
+		}
+		if !reflect.DeepEqual(other, goActions[i].other) {
+			t.Fatalf("other default keys mismatch for %q: frontend=%v go=%v", id, other, goActions[i].other)
+		}
+		if !reflect.DeepEqual(mac, goActions[i].mac) {
+			t.Fatalf("mac default keys mismatch for %q: frontend=%v go=%v", id, mac, goActions[i].mac)
+		}
+		records = append(records, keybindingRecord{
+			Action: id,
+			Scope:  scope,
+			Keys:   other,
+		})
+	}
+
+	payload, err := json.Marshal(map[string]any{
+		"version":  1,
+		"bindings": records,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := validateKeybindings(payload); err != nil {
+		t.Fatalf("validateKeybindings(default other keys) = %v, want nil", err)
 	}
 }
 

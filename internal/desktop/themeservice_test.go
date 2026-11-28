@@ -26,6 +26,7 @@ func TestListThemesLoadsPairsAndCSSOnlyInStableOrder(t *testing.T) {
 	writeFixture(t, dir, "minimal.css", `.layout[data-dt-theme] { --dt-terminal-bg: #101318; }`)
 	writeFixture(t, dir, "custom.css", `.layout[data-dt-theme] { --dt-border: #333; }`)
 	writeFixture(t, dir, "keybindings.json", `{"version":1,"bindings":[]}`)
+	writeFixture(t, dir, "quick-select.json", `{"version":1,"enabledTypes":["url"],"rules":[]}`)
 	if err := os.Mkdir(filepath.Join(dir, "nested"), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -139,6 +140,18 @@ func TestEnsureThemeDirectoryRejectsSymlinkedDirectories(t *testing.T) {
 	}
 	if err := ensureThemeDirectory(dir); err == nil {
 		t.Fatal("linked config directory must not be opened")
+	}
+}
+
+func TestListThemesRejectsSymlinkedDirectory(t *testing.T) {
+	target := t.TempDir()
+	writeFixture(t, target, "aurora.css", `.layout[data-dt-theme] { --dt-accent: #abcdef; }`)
+	dir := filepath.Join(t.TempDir(), "DiggerTerm")
+	if err := os.Symlink(target, dir); err != nil {
+		t.Skipf("symlink creation unavailable: %v", err)
+	}
+	if _, err := testThemeService(dir).ListThemes(); err == nil {
+		t.Fatal("ListThemes must reject a symlinked theme directory")
 	}
 }
 

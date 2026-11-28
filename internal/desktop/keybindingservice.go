@@ -30,6 +30,7 @@ var keybindingScopes = map[string]string{
 	"openSettings":       "workspace",
 	"terminalSearch":     "terminal",
 	"quickSelect":        "terminal",
+	"quickCd":            "workspace",
 	"openCommandPalette": "workspace",
 }
 
@@ -421,7 +422,7 @@ func validateEffectiveKeybindingConflicts(overrides []keybindingRecord) error {
 		if err != nil {
 			return err
 		}
-		if (action == "terminalSearch" || action == "quickSelect" || action == "openCommandPalette") && explicitKeys[chord] {
+		if (action == "terminalSearch" || action == "quickSelect" || action == "quickCd" || action == "openCommandPalette") && explicitKeys[chord] {
 			return nil
 		}
 		if previous, ok := effective[chord]; ok && previous != action {
@@ -480,6 +481,7 @@ func actionListForGo() []keybindingDefaults {
 		{id: "openSettings", other: []string{"Ctrl+Shift+Comma"}, mac: []string{"Ctrl+Shift+Comma"}},
 		{id: "terminalSearch", other: []string{"Ctrl+Shift+F"}, mac: []string{"Ctrl+Shift+F"}},
 		{id: "quickSelect", other: []string{"Ctrl+Shift+X"}, mac: []string{"Ctrl+Shift+X"}},
+		{id: "quickCd", other: []string{"Ctrl+Shift+G"}, mac: []string{"Ctrl+Shift+G"}},
 		{id: "openCommandPalette", other: []string{"Ctrl+Shift+P"}, mac: []string{"Ctrl+Shift+P"}},
 	}
 }

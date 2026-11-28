@@ -399,8 +399,6 @@ func (s *SessionService) Create(profile string, cols, rows int) (session.Info, e
 	return c.Create(profile, cols, rows)
 }
 
-// CreateSSH is a separate operation from Create so untrusted host strings
-// cannot masquerade as local session profiles.
 func (s *SessionService) CreateLocal(profile, directory string, cols, rows int) (session.Info, error) {
 	c, err := s.backend()
 	if err != nil {
@@ -409,6 +407,8 @@ func (s *SessionService) CreateLocal(profile, directory string, cols, rows int) 
 	return c.CreateLocal(profile, directory, cols, rows)
 }
 
+// CreateSSH is a separate operation from Create so untrusted host strings
+// cannot masquerade as local session profiles.
 func (s *SessionService) CreateSSH(target string, port, cols, rows int) (session.Info, error) {
 	c, err := s.backend()
 	if err != nil {
