@@ -184,7 +184,7 @@ func (s *Server) servePeer(p *peer) {
 			break
 		}
 	}
-	if !s.stoppingNow() {
+	if !stopAccepted {
 		p.close()
 	}
 	<-writerDone
