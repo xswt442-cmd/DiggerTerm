@@ -62,21 +62,19 @@ func (m *Manager) CreateSSHWithOptions(target string, port int, options SSHOptio
 	if err != nil {
 		return Info{}, err
 	}
-	info, err := m.createSpec(spec, "SSH · "+target, "ssh", cols, rows)
-	if err != nil {
-		return Info{}, err
-	}
-	managed, err := m.get(info.ID)
-	if err != nil {
-		return Info{}, err
-	}
-	managed.mu.Lock()
-	managed.sshTarget, managed.sshPort = target, port
-	managed.mu.Unlock()
-	return info, nil
+	return m.createSpecWithMetadata(spec, "SSH · "+target, "ssh", cols, rows, sessionMetadata{sshTarget: target, sshPort: port})
+}
+
+type sessionMetadata struct {
+	sshTarget string
+	sshPort   int
 }
 
 func (m *Manager) createSpec(spec commandSpec, name, profile string, cols, rows int) (Info, error) {
+	return m.createSpecWithMetadata(spec, name, profile, cols, rows, sessionMetadata{})
+}
+
+func (m *Manager) createSpecWithMetadata(spec commandSpec, name, profile string, cols, rows int, meta sessionMetadata) (Info, error) {
 	terminal, err := pty.New()
 	if err != nil {
 		return Info{}, fmt.Errorf("create PTY: %w", err)
@@ -113,7 +111,14 @@ func (m *Manager) createSpec(spec commandSpec, name, profile string, cols, rows 
 	if cmd.Process != nil {
 		info.PID = cmd.Process.Pid
 	}
-	s := &managed{info: info, pty: terminal, cmd: cmd, readDone: make(chan struct{})}
+	s := &managed{
+		info:      info,
+		pty:       terminal,
+		cmd:       cmd,
+		sshTarget: meta.sshTarget,
+		sshPort:   meta.sshPort,
+		readDone:  make(chan struct{}),
+	}
 	m.mu.Lock()
 	m.sessions[id] = s
 	m.order = append(m.order, id)

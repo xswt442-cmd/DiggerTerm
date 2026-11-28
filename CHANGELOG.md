@@ -8,7 +8,21 @@ This file records shipped desktop features, fixes, platform support, and compati
 
 ### 简体中文
 
+**修复**
+- 修复自定义快捷键保存失败的问题（补齐 Go 端对 `quickCd` 动作的校验与冲突处理）。
+- 修复保存快速选择规则后主题加载误报 `quick-select.json` 错误的问题。
+- 修复 Daemon 收到停止请求后在响应未写出或客户端提前断开时可能无法退出的问题，并将新会话创建与 SSH 主机列表读取移出单连接读循环以避免阻塞同窗口其他终端输入。
+- 修复 SSH 远程目录浏览在远端 `stderr` 超过 4 KiB 时误判失败以及长错误信息按字节截断的问题。
+- 修复专注模式下通过外部目录启动新会话时新终端被隐藏在后台的问题。
+
 ### English
+
+**Fixed**
+- Fixed custom shortcut saving failing due to missing Go-side validation and conflict handling for the `quickCd` action.
+- Fixed theme loading falsely reporting `quick-select.json` errors after saving Quick Select rules.
+- Fixed the Daemon potentially failing to exit after a stop request when the response is unwritten or the client disconnects early, and moved session creation and SSH host list reads out of the single-connection read loop to avoid blocking input to other terminals in the same window.
+- Fixed SSH remote directory browsing falsely failing when remote `stderr` exceeds 4 KiB and truncating long error messages by bytes.
+- Fixed new sessions launched from an external directory in focus mode remaining hidden in the background.
 
 ## [0.0.9] - 2026-11-20
 

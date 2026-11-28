@@ -134,15 +134,22 @@ func (s *ThemeService) ListThemes() (ThemeCatalog, error) {
 		return ThemeCatalog{}, err
 	}
 	catalog := ThemeCatalog{Directory: dir, Themes: []ThemeFile{}, Errors: []ThemeError{}}
+	info, statErr := os.Lstat(dir)
+	if errors.Is(statErr, os.ErrNotExist) {
+		return catalog, nil
+	}
+	if statErr != nil {
+		return ThemeCatalog{}, fmt.Errorf("inspect theme directory: %w", statErr)
+	}
+	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return ThemeCatalog{}, errors.New("theme directory must be a real directory")
+	}
 	entries, err := os.ReadDir(dir)
 	if errors.Is(err, os.ErrNotExist) {
 		return catalog, nil
 	}
 	if err != nil {
 		return ThemeCatalog{}, fmt.Errorf("read theme directory: %w", err)
-	}
-	if info, statErr := os.Lstat(dir); statErr == nil && !info.IsDir() {
-		return ThemeCatalog{}, fmt.Errorf("theme directory must be a real directory")
 	}
 	root, err := os.OpenRoot(dir)
 	if err != nil {
@@ -157,7 +164,7 @@ func (s *ThemeService) ListThemes() (ThemeCatalog, error) {
 		if ext != ".json" && ext != ".css" {
 			continue
 		}
-		if strings.EqualFold(name, "keybindings.json") {
+		if strings.EqualFold(name, "keybindings.json") || strings.EqualFold(name, quickSelectFileName) {
 			continue
 		}
 		stem := strings.TrimSuffix(name, filepath.Ext(name))
@@ -293,11 +300,11 @@ func validThemeStem(stem string) bool {
 }
 
 func readThemeFile(root *os.Root, name string) ([]byte, error) {
-	info, err := os.Lstat(filepath.Join(root.Name(), name))
+	info, err := root.Lstat(name)
 	if err != nil {
 		return nil, err
 	}
-	if !info.Mode().IsRegular() {
+	if !info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0 {
 		return nil, errors.New("theme entry must be a regular file; symlinks are not allowed")
 	}
 	if info.Size() > maxThemeFileSize {

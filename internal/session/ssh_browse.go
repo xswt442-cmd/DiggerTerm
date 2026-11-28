@@ -63,8 +63,8 @@ func (m *Manager) BrowseSSHDirectories(ctx context.Context, id, directory string
 	}
 	args = append(args, target, command)
 	cmd := exec.CommandContext(browseCtx, path, args...)
-	stdout, stderr := &boundedBrowseOutput{}, &boundedBrowseOutput{limit: 4096}
-	stdout.limit = maxBrowseOutput
+	stdout := &boundedBrowseOutput{limit: maxBrowseOutput}
+	stderr := &boundedBrowseOutput{limit: 4096, discardOverflow: true}
 	cmd.Stdout, cmd.Stderr = stdout, stderr
 	err = cmd.Run()
 	if browseCtx.Err() != nil {
@@ -76,9 +76,7 @@ func (m *Manager) BrowseSSHDirectories(ctx context.Context, id, directory string
 	if err != nil {
 		// Never expose credentials, full command arguments or raw remote output.
 		message := strings.TrimSpace(stderr.buf.String())
-		if len(message) > 300 {
-			message = message[:300]
-		}
+		message = truncateRunes(message, 300)
 		if message == "" {
 			message = "SSH failed; check key/agent authentication and remote POSIX shell support"
 		}
@@ -88,17 +86,39 @@ func (m *Manager) BrowseSSHDirectories(ctx context.Context, id, directory string
 }
 
 type boundedBrowseOutput struct {
-	buf      bytes.Buffer
-	limit    int
-	exceeded bool
+	buf             bytes.Buffer
+	limit           int
+	exceeded        bool
+	discardOverflow bool
 }
 
 func (w *boundedBrowseOutput) Write(data []byte) (int, error) {
-	if len(data) > w.limit-w.buf.Len() {
+	remaining := w.limit - w.buf.Len()
+	if len(data) > remaining {
 		w.exceeded = true
+		if w.discardOverflow {
+			if remaining > 0 {
+				_, _ = w.buf.Write(data[:remaining])
+			}
+			return len(data), nil
+		}
 		return 0, errors.New("SSH listing output limit exceeded")
 	}
 	return w.buf.Write(data)
+}
+
+func truncateRunes(value string, maxRunes int) string {
+	if maxRunes <= 0 {
+		return ""
+	}
+	count := 0
+	for i := range value {
+		if count == maxRunes {
+			return value[:i]
+		}
+		count++
+	}
+	return value
 }
 
 func sshBrowseCommand(path string) (string, error) {

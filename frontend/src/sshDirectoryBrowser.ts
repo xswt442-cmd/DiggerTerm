@@ -1,4 +1,4 @@
-import { Call } from '@wailsio/runtime'
+import { BrowseSSHDirectories } from '../bindings/github.com/xswt442-cmd/DiggerTerm/internal/desktop/sessionservice'
 
 export interface SSHDirectoryListing {
   path: string
@@ -6,8 +6,12 @@ export interface SSHDirectoryListing {
   truncated: boolean
 }
 
-// Wails supports method-name bindings without editing generated code.
 // Requires a matching desktop GUI/daemon version.
 export async function browseSSHDirectories(sessionId: string, directory: string): Promise<SSHDirectoryListing> {
-  return await Call.ByName('github.com/xswt442-cmd/DiggerTerm/internal/desktop.SessionService.BrowseSSHDirectories', sessionId, directory) as SSHDirectoryListing
+  const listing = await BrowseSSHDirectories(sessionId, directory)
+  return {
+    path: listing.path,
+    directories: listing.directories ?? [],
+    truncated: listing.truncated,
+  }
 }

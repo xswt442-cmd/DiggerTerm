@@ -56,6 +56,15 @@ func isSessionQueuedMethod(method string) bool {
 	}
 }
 
+func isAsyncMethod(method string) bool {
+	switch method {
+	case "create", "createLocal", "createSSH", "createSSHWithOptions", "sshHosts":
+		return true
+	default:
+		return false
+	}
+}
+
 func (s *Server) stoppingNow() bool {
 	s.lifecycle.Lock()
 	defer s.lifecycle.Unlock()
@@ -84,6 +93,9 @@ func (s *Server) dispatch(p *peer, req request) message {
 		if s.stopping {
 			return response(req.ID, nil, errors.New("daemon is stopping"))
 		}
+		if peerClosed(p) {
+			return response(req.ID, nil, errors.New("GUI connection is closed"))
+		}
 		info, err := s.manager.Create(req.Profile, req.Cols, req.Rows)
 		return response(req.ID, info, err)
 	case "createLocal":
@@ -91,6 +103,9 @@ func (s *Server) dispatch(p *peer, req request) message {
 		defer s.lifecycle.Unlock()
 		if s.stopping {
 			return response(req.ID, nil, errors.New("daemon is stopping"))
+		}
+		if peerClosed(p) {
+			return response(req.ID, nil, errors.New("GUI connection is closed"))
 		}
 		info, err := s.manager.CreateLocal(req.Profile, req.Directory, req.Cols, req.Rows)
 		return response(req.ID, info, err)
@@ -100,6 +115,9 @@ func (s *Server) dispatch(p *peer, req request) message {
 		if s.stopping {
 			return response(req.ID, nil, errors.New("daemon is stopping"))
 		}
+		if peerClosed(p) {
+			return response(req.ID, nil, errors.New("GUI connection is closed"))
+		}
 		info, err := s.manager.CreateSSH(req.SSHTarget, req.SSHPort, req.Cols, req.Rows)
 		return response(req.ID, info, err)
 	case "createSSHWithOptions":
@@ -107,6 +125,9 @@ func (s *Server) dispatch(p *peer, req request) message {
 		defer s.lifecycle.Unlock()
 		if s.stopping {
 			return response(req.ID, nil, errors.New("daemon is stopping"))
+		}
+		if peerClosed(p) {
+			return response(req.ID, nil, errors.New("GUI connection is closed"))
 		}
 		info, err := s.manager.CreateSSHWithOptions(req.SSHTarget, req.SSHPort, req.SSHOptions, req.Cols, req.Rows)
 		return response(req.ID, info, err)

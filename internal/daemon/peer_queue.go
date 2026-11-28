@@ -126,3 +126,23 @@ func peerClosed(p *peer) bool {
 		return false
 	}
 }
+
+func (p *peer) startAsync(server *Server, req request) bool {
+	if peerClosed(p) {
+		return false
+	}
+	select {
+	case p.pending <- struct{}{}:
+	default:
+		p.close()
+		return false
+	}
+	go func() {
+		defer func() { <-p.pending }()
+		if peerClosed(p) {
+			return
+		}
+		p.publish(server.dispatch(p, req))
+	}()
+	return true
+}

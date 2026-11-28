@@ -141,6 +141,7 @@ func (s *Server) servePeer(p *peer) {
 		}
 	}()
 
+	stopAccepted := false
 	scanner := bufio.NewScanner(p.conn)
 	scanner.Buffer(make([]byte, 4096), maxMessageBytes)
 	for scanner.Scan() {
@@ -165,21 +166,31 @@ func (s *Server) servePeer(p *peer) {
 			s.startBrowseSSH(p, req)
 			continue
 		}
+		if isAsyncMethod(req.Method) {
+			if !p.startAsync(s, req) {
+				break
+			}
+			continue
+		}
 		reply := s.dispatch(p, req)
 		if req.Method == "stop" && reply.Error == "" {
 			reply.stopAfterWrite = true
+			stopAccepted = true
 		}
 		p.publish(reply)
 		if reply.stopAfterWrite {
-			// The writer closes the service AFTER flushing this response.
-			// Continue reading until the writer closes the pipe.
+			// The writer shuts the server down after flushing this response;
+			// servePeer waits for writerDone below.
 			break
 		}
 	}
-	if !s.stoppingNow() {
+	if !stopAccepted {
 		p.close()
 	}
 	<-writerDone
+	if stopAccepted {
+		s.shutdown()
+	}
 }
 
 func Run() error {
