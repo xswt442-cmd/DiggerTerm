@@ -41,7 +41,7 @@
 4. 工作流通过 `scripts/release-notes.mjs` 提取目标版本的中英双语变更，再按校验过的附件名称生成两种语言的下载表和签名说明，然后上传三个安装包和校验文件并创建 GitHub Release。标题只写产品和版本，不加“更新说明 / Release highlights”：
 
    ```sh
-   node scripts/release-notes.mjs --changelog CHANGELOG.md --tag vX.Y.Z --manifest frontend/package.json --repo xswt442-cmd/DiggerTerm --assets-dir dist
+   node scripts/release-notes.mjs --changelog CHANGELOG.md --tag vX.Y.Z --manifest frontend/package.json --repo xswt442-cmd/diggerterm --assets-dir dist
    ```
 
 5. 下载发行附件并校验 SHA-256，然后在目标平台安装、启动，验证基本终端功能。

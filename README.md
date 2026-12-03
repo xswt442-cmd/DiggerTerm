@@ -4,19 +4,19 @@
   <p>桌面多终端工作区，会话由后台 Daemon 托管</p>
   <p>
     <a href="README.en.md">English</a> ·
-    <a href="https://github.com/xswt442-cmd/DiggerTerm/releases">Releases</a> ·
+    <a href="https://github.com/xswt442-cmd/diggerterm/releases">Releases</a> ·
     <a href="CHANGELOG.md">更新日志</a>
   </p>
   <p>
-    <a href="https://github.com/xswt442-cmd/DiggerTerm/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/xswt442-cmd/DiggerTerm/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-    <a href="https://github.com/xswt442-cmd/DiggerTerm/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/xswt442-cmd/DiggerTerm?color=657483"></a>
+    <a href="https://github.com/xswt442-cmd/diggerterm/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/xswt442-cmd/diggerterm/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+    <a href="https://github.com/xswt442-cmd/diggerterm/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/xswt442-cmd/diggerterm?color=657483"></a>
     <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-657483"></a>
   </p>
 </div>
 
 ## 下载
 
-从 [GitHub Releases](https://github.com/xswt442-cmd/DiggerTerm/releases/latest) 下载 Windows x64 的 `.exe` 安装包、Linux x64 的 `.AppImage`、Ubuntu / Debian x64 的 `.deb`，以及 SHA-256 校验文件。
+从 [GitHub Releases](https://github.com/xswt442-cmd/diggerterm/releases/latest) 下载 Windows x64 的 `.exe` 安装包、Linux x64 的 `.AppImage`、Ubuntu / Debian x64 的 `.deb`，以及 SHA-256 校验文件。
 
 ## 功能
 

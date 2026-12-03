@@ -169,7 +169,7 @@ export function useSettings(options: UseSettingsOptions = {}) {
     updateRequest = controller
     const timeout = setTimeout(() => controller.abort(), 8_000)
     try {
-      const response = await fetch('https://api.github.com/repos/xswt442-cmd/DiggerTerm/releases/latest', {
+      const response = await fetch('https://api.github.com/repos/xswt442-cmd/diggerterm/releases/latest', {
         headers: { Accept: 'application/vnd.github+json' },
         cache: 'no-store',
         signal: controller.signal,
@@ -209,7 +209,7 @@ export function useSettings(options: UseSettingsOptions = {}) {
   }
 
   async function openReleasePage() {
-    try { await Browser.OpenURL('https://github.com/xswt442-cmd/DiggerTerm/releases/latest') }
+    try { await Browser.OpenURL('https://github.com/xswt442-cmd/diggerterm/releases/latest') }
     catch (error) { onError(error) }
   }
 
